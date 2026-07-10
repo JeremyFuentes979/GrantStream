@@ -65,8 +65,8 @@ function NavBar() {
         </a>
         <nav className="hidden items-center gap-6 md:flex">
           <a href="/#features" className="text-sm font-medium text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white">Features</a>
+          <a href="/security" className="text-sm font-medium text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white">Security</a>
           <a href="/pricing" className="text-sm font-medium text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white">Pricing</a>
-          <a href="/privacy" className="text-sm font-medium text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white">Trust & Security</a>
           <a href="/login" className="text-sm font-medium text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white">Log in</a>
           <a href="/signup" className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-500 transition-colors">Get started</a>
         </nav>
@@ -96,8 +96,9 @@ function SiteFooter() {
           <div>
             <h3 className="text-sm font-semibold text-gray-900 dark:text-white">Trust</h3>
             <ul className="mt-4 space-y-3">
-              <li><a href="/privacy" className="text-sm text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white">Privacy & Security</a></li>
-              <li><a href="/privacy#compliance" className="text-sm text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white">Compliance</a></li>
+              <li><a href="/security" className="text-sm text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white">Security</a></li>
+              <li><a href="/security#compliance" className="text-sm text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white">Compliance</a></li>
+              <li><a href="/privacy" className="text-sm text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white">Privacy Policy</a></li>
             </ul>
           </div>
           <div>
