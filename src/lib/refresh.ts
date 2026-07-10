@@ -6,6 +6,8 @@
 import { fetchAllSources } from "./sources/index";
 import type { GrantOpportunity } from "./sources/types";
 import { query, uuid, now } from "./team-db";
+import { deduplicateForStorage } from "./dedup";
+import { classifyGrant } from "./categories";
 
 /**
  * Run a full refresh: fetch from all sources and upsert into the database.
@@ -21,21 +23,48 @@ export async function refreshGrants(signal?: AbortSignal): Promise<{ added: numb
   try {
     const results = await fetchAllSources(lastRefresh, signal);
 
+    // Collect all grants for dedup
+    const allGrants: GrantOpportunity[] = [];
     for (const result of results) {
       if (result.error) {
         errors.push(`${result.source}: ${result.error}`);
         continue;
       }
+      allGrants.push(...result.grants);
+    }
 
-      for (const grant of result.grants) {
-        try {
-          if (await upsertGrant(grant)) {
-            added++;
-          }
-        } catch (e) {
-          console.error(`[refresh] Error storing grant ${grant.externalId}:`, e);
+    // Apply deduplication across all sources
+    const dedupedGrants = deduplicateForStorage(allGrants);
+
+    // Apply category classification
+    for (const grant of dedupedGrants) {
+      grant.categories = classifyGrant(
+        grant.title,
+        grant.description,
+        grant.agency,
+        grant.categories,
+      );
+    }
+
+    // Store deduped and classified grants
+    const sourceStats: Record<string, { added: number; errors: number }> = {};
+    for (const grant of dedupedGrants) {
+      try {
+        if (await upsertGrant(grant)) {
+          added++;
+          const src = grant.source.split("+")[0];
+          if (!sourceStats[src]) sourceStats[src] = { added: 0, errors: 0 };
+          sourceStats[src].added++;
         }
+      } catch (e) {
+        console.error(`[refresh] Error storing grant ${grant.externalId}:`, e);
       }
+    }
+
+    // Record per-source stats for health dashboard
+    const timestamp = new Date().toISOString();
+    for (const [srcId, stats] of Object.entries(sourceStats)) {
+      recordSourceHealth(srcId, timestamp, stats.added, 0);
     }
 
     // Update last refresh timestamp
@@ -137,8 +166,6 @@ function countTotalGrants(): number {
  * This is run at startup to ensure schema compatibility.
  */
 export function ensureGrantSchema(): void {
-  // These are best-effort; the table was created with basic columns
-  // and may need additional columns for enriched data
   const addIfMissing = [
     `ALTER TABLE grants ADD COLUMN agency TEXT DEFAULT ''`,
     `ALTER TABLE grants ADD COLUMN eligible_applicants TEXT DEFAULT '[]'`,
@@ -146,13 +173,82 @@ export function ensureGrantSchema(): void {
     `ALTER TABLE grants ADD COLUMN cfda_numbers TEXT DEFAULT '[]'`,
     `ALTER TABLE grants ADD COLUMN match_score REAL DEFAULT 0`,
     `ALTER TABLE grants ADD COLUMN match_reasons TEXT DEFAULT '[]'`,
+    `ALTER TABLE grants ADD COLUMN location TEXT`,
   ];
 
   for (const sql of addIfMissing) {
-    try {
-      query(sql);
-    } catch {
-      // Column already exists — safe to ignore
+    try { query(sql); } catch { /* already exists */ }
+  }
+
+  // Create source_health table if it doesn't exist
+  try {
+    query(`
+      CREATE TABLE IF NOT EXISTS source_health (
+        id TEXT PRIMARY KEY,
+        source_id TEXT NOT NULL,
+        last_fetch TEXT,
+        grants_count INTEGER DEFAULT 0,
+        errors_count INTEGER DEFAULT 0,
+        status TEXT DEFAULT 'unknown',
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )
+    `);
+  } catch { /* already exists */ }
+}
+
+/**
+ * Record per-source health stats after a refresh cycle.
+ */
+export function recordSourceHealth(
+  sourceId: string,
+  timestamp: string,
+  grantsCount: number,
+  errorsCount: number,
+): void {
+  try {
+    const existing = query<{ id: string }>(
+      `SELECT id FROM source_health WHERE source_id = '${sourceId}' LIMIT 1`
+    );
+
+    if (existing.length > 0) {
+      query(`
+        UPDATE source_health SET
+          last_fetch = '${timestamp}',
+          grants_count = ${grantsCount},
+          errors_count = ${errorsCount},
+          status = 'ok',
+          updated_at = '${timestamp}'
+        WHERE source_id = '${sourceId}'
+      `);
+    } else {
+      query(`
+        INSERT INTO source_health (id, source_id, last_fetch, grants_count, errors_count, status, created_at, updated_at)
+        VALUES ('${sourceId}_${timestamp}', '${sourceId}', '${timestamp}', ${grantsCount}, ${errorsCount}, 'ok', '${timestamp}', '${timestamp}')
+      `);
     }
+  } catch {
+    console.error(`[refresh] Could not save health for ${sourceId}`);
+  }
+}
+
+/**
+ * Get source health data for the admin dashboard.
+ */
+export function getSourceHealth(): Array<{
+  id: string;
+  source_id: string;
+  last_fetch: string;
+  grants_count: number;
+  errors_count: number;
+  status: string;
+}> {
+  try {
+    return query(
+      `SELECT id, source_id, last_fetch, grants_count, errors_count, status
+       FROM source_health ORDER BY source_id`
+    );
+  } catch {
+    return [];
   }
 }
