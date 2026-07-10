@@ -1,6 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
-import { query, uuid, now } from "~/lib/team-db";
 import { hashPassword } from "~/lib/crypto";
 import { createSessionCookie } from "~/lib/session";
 
@@ -11,6 +10,7 @@ export const Route = createFileRoute("/signup")({
 const signup = createServerFn({ method: "POST" })
   .validator((d: unknown) => d as { orgName: string; name: string; email: string; password: string })
   .handler(async ({ data }) => {
+    const { query, uuid, now } = await import("~/lib/team-db");
     const { orgName, name, email, password } = data;
 
     // Validate

@@ -1,0 +1,10 @@
+======= BEGIN SECURITY.TXT =======
+# Security contact
+Contact: mailto:security@grantstream.dev
+# Disclosure policy
+Policy: https://grantstream.dev/privacy#disclosure
+# Encryption
+Encryption: https://grantstream.dev/.well-known/pgp-key.txt
+# Permissions
+Canonical: https://grantstream.dev/.well-known/security.txt
+======= END SECURITY.TXT =======
