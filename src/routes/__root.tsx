@@ -82,7 +82,7 @@ function NavBar() {
 
 function SiteFooter() {
   return (
-    <footer className="border-t border-gray-200 bg-gray-50 dark:border-gray-800 dark:bg-gray-950">
+    <footer className="border-t border-amber-100 bg-amber-50/40 dark:border-amber-900/30 dark:bg-amber-950/10">
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="grid grid-cols-2 gap-8 md:grid-cols-4">
           <div>
@@ -117,7 +117,10 @@ function SiteFooter() {
         </div>
         <div className="mt-8 border-t border-gray-200 pt-8 dark:border-gray-800">
           <p className="text-center text-sm text-gray-500 dark:text-gray-500">
-            &copy; {new Date().getFullYear()} GrantStream. All rights reserved.
+            Helping public servants find the funding they deserve. 💪
+          </p>
+          <p className="mt-2 text-center text-xs text-gray-400 dark:text-gray-600">
+            &copy; {new Date().getFullYear()} GrantStream
           </p>
         </div>
       </div>
